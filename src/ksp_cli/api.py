@@ -1,6 +1,9 @@
 """
-this is file
-je to tady jen aby pylint neplakal
+Upozornění oficiálně podporované způsoby autentikace
+jsou pouze přes api token https://ksp.mff.cuni.cz/auth/apitoken.cgi,
+nebo přes login with cookies a to je sice oficiálně podporované,
+ale v api specifikaci to není doporučené.
+To že poskytuju funkci get_cookie neznamená že je dobré ji používat.
 """
 from pprint import pprint
 
@@ -10,7 +13,7 @@ BASE = "https://ksp.mff.cuni.cz/api"
 class Api:
     """
     Třída pro komunikaci se ksp API. 
-    Podporuje 1% API specifikace.
+    Podporuje 100% API specifikace (teda alespoň myslým).
     """
     def __init__(self):
         self.token = None
@@ -18,7 +21,8 @@ class Api:
 
     def tasks_list(self, cviciste=False):
         """
-        tasks_list
+        Seznam aktuálně řešitelných úloh (nevyžaduje autentikaci)
+        parametr cviciste (bool) pokud je True vrátí i úlohy ze cviciste
         """
         if cviciste:
             params = {"set":"cviciste"}
@@ -35,8 +39,10 @@ class Api:
 
     def tasks_status(self, task):
         """
-        tasks_status
-        """
+        Získá stav úlohy
+
+        task: id úlohy např. 39-Z2-1 (ročník 39 kategorie Začátečnická série 2 úloha 1)
+       """
         r = requests.get(f"{BASE}/tasks/status",
                          timeout=10,
                          headers=self.headers,
@@ -50,7 +56,12 @@ class Api:
 
     def tasks_submit(self, task, subtask, data, typ="txt"):
         """
-        Vygeneruje vstup pro úlohu.
+        Odevzdá řešení úlohy
+
+        task: id úlohy např. 39-Z2-1 (ročník 39 kategorie Začátečnická série 2 úloha 1)
+        subtask: kolikátý vstup to je 1-5
+        data: řešení buď string nebo bytes pdfka 
+        typ: default txt pokud je nastavené na cokoli jiné odevzdává se jako pdf
         """
         params = {
                   "task":task,
@@ -90,7 +101,11 @@ class Api:
 
     def tasks_input(self, task, subtask, generate):
         """
-        Odevzdá řešení úlohy ke kontrole.
+        Stáhne vstup pro úlohu
+
+        task:  id úlohy např. 39-Z2-1 (ročník 39 kategorie Začátečnická série 2 úloha 1)
+        subtask: ID podúlohy
+        generate: Při stahování vstupu rovnou vygenerovat nový s novou platností.
         """
         params = {
                   "task":task,
@@ -111,6 +126,8 @@ class Api:
     def tasks_generate(self, task, subtask):
         """
         Vygeneruje vstup pro úlohu.
+        task:  id úlohy např. 39-Z2-1 (ročník 39 kategorie Začátečnická série 2 úloha 1)
+        subtask: ID podúlohy
         """
         params = {
                   "task":task,
@@ -130,7 +147,10 @@ class Api:
         Tahle funkce není doporučená pro použití není z oficiální api specifikace může se měnit.
         Vrací pouze hodnotu cookie "ksp_auth" nebo None pokud selhala autentikace.
 
-            return: str, None
+        login: login nebo email
+        password: heslo
+
+        return: str, None
         """
         data = {"login":login,
                 "passwd":password,
@@ -152,7 +172,10 @@ class Api:
         Podle API specifikace se nedoporučuje se používat autentikaci z cookie.
         Vrací True or False True pokud autentikace proběhla v pořádku False když ne.
 
-            return: bool
+        token: KSP api token
+        cookie: cookie ze webové stránky ze kterého se vygeneruje tmp token
+
+        return: bool
         """
         if token is not None:
             self.token = token
